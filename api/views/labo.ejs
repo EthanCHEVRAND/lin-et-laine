@@ -1,0 +1,51 @@
+<%- include('partials/haut') %>
+<h1>Labo : deux phrases, une similarité</h1>
+<p class="sous">Chaque phrase devient un vecteur. On mesure l'angle entre les deux : 1 = même sens, 0 = aucun rapport.</p>
+
+<div class="puces">
+  <button type="button" data-a="un manteau chaud" data-b="une doudoune pour l'hiver">manteau chaud / doudoune pour l'hiver</button>
+  <button type="button" data-a="un manteau chaud" data-b="un maillot de bain">manteau chaud / maillot de bain</button>
+  <button type="button" data-a="des chaussures confortables" data-b="des baskets pour marcher longtemps">chaussures confortables / baskets pour marcher</button>
+  <button type="button" data-a="il pleut" data-b="rester au sec">il pleut / rester au sec</button>
+  <button type="button" data-a="chaud" data-b="chaude">chaud / chaude</button>
+  <button type="button" data-a="a warm coat" data-b="un manteau chaud">a warm coat / un manteau chaud</button>
+</div>
+
+<div class="grille">
+  <form class="carte" id="formulaire">
+    <label for="a">Phrase A</label>
+    <input id="a" value="un manteau chaud">
+    <label for="b">Phrase B</label>
+    <input id="b" value="une doudoune pour l'hiver">
+    <p><button class="principal" type="submit">Comparer</button></p>
+  </form>
+  <div class="carte" id="resultat">
+    <div class="info">Similarité cosinus</div>
+    <div class="grand" id="sim">–</div>
+    <div class="barre-sim"><i id="barre" style="width:0"></i></div>
+    <div class="info">Vecteur de A : <span id="dim-a"></span> nombres. Les 8 premiers :</div>
+    <div class="vecteur" id="va"></div>
+    <div class="info" style="margin-top:10px">Vecteur de B, les 8 premiers :</div>
+    <div class="vecteur" id="vb"></div>
+  </div>
+</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  async function comparer() {
+    const a = $('#a').value, b = $('#b').value;
+    const rep = await fetch(`/api/labo/similarite?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+    const r = await rep.json();
+    if (!rep.ok) { $('#sim').textContent = '–'; $('#va').textContent = r.erreur; return; }
+    $('#sim').textContent = r.similarite.toFixed(2);
+    $('#barre').style.width = `${Math.max(0, r.similarite) * 100}%`;
+    $('#dim-a').textContent = r.vecteur_a.dimension;
+    $('#va').textContent = `[${r.vecteur_a.debut.join(', ')}, …]`;
+    $('#vb').textContent = `[${r.vecteur_b.debut.join(', ')}, …]`;
+  }
+  $('#formulaire').addEventListener('submit', (e) => { e.preventDefault(); comparer(); });
+  document.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => {
+    $('#a').value = b.dataset.a; $('#b').value = b.dataset.b; comparer();
+  }));
+</script>
+<%- include('partials/bas') %>

@@ -1,0 +1,45 @@
+<%- include('partials/haut') %>
+<h1>Catalogue</h1>
+<p class="sous"><%= produits.length %> produits dans SQLite. La colonne « Index » dit si le produit est trouvable par la recherche par le sens.
+  <button type="button" id="reindexer">Réindexer tout le catalogue</button></p>
+
+<table class="liste">
+  <tr><th>#</th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Index</th><th></th></tr>
+  <% produits.forEach((p) => { %>
+    <tr data-id="<%= p.id %>">
+      <td><%= p.id %></td>
+      <td><strong><%= p.nom %></strong><br><span class="info"><%= p.description.slice(0, 90) %>…</span></td>
+      <td><%= p.categorie %></td>
+      <td><%= p.prix.toFixed(0) %> €</td>
+      <td><span class="badge inconnu">…</span></td>
+      <td class="actions">
+        <a class="bouton" href="/produits/<%= p.id %>/modifier">Modifier</a>
+        <button type="button" data-supprimer="<%= p.id %>">Supprimer</button>
+      </td>
+    </tr>
+  <% }) %>
+</table>
+
+<script>
+  const LIBELLES = { indexe: 'indexé', en_attente: 'en attente', en_cours: 'en cours', inconnu: 'absent' };
+  async function rafraichir() {
+    for (const tr of document.querySelectorAll('tr[data-id]')) {
+      const { etat } = await fetch(`/api/produits/${tr.dataset.id}/indexation`).then((r) => r.json());
+      const b = tr.querySelector('.badge');
+      b.className = `badge ${etat}`;
+      b.textContent = LIBELLES[etat] || etat;
+    }
+  }
+  document.querySelectorAll('[data-supprimer]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('Supprimer ce produit ?')) return;
+    await fetch(`/api/produits/${b.dataset.supprimer}`, { method: 'DELETE' });
+    b.closest('tr').remove();
+  }));
+  document.querySelector('#reindexer').addEventListener('click', async () => {
+    await fetch('/api/indexation/catalogue', { method: 'POST' });
+    rafraichir();
+    setTimeout(rafraichir, 3000);
+  });
+  rafraichir();
+</script>
+<%- include('partials/bas') %>

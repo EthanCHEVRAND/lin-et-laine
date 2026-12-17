@@ -1,0 +1,55 @@
+<%- include('partials/haut') %>
+<h1><%= titre %></h1>
+<% if (exemples.length) { %>
+<p class="sous">Les boutons remplissent le formulaire avec un produit de démonstration.</p>
+<div class="puces">
+  <% exemples.forEach((e, i) => { %>
+    <button type="button" data-exemple="<%= i %>">Exemple : <%= e.nom %></button>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="grille">
+  <form class="carte" id="formulaire" data-id="<%= produit ? produit.id : '' %>">
+    <label for="nom">Nom</label>
+    <input id="nom" name="nom" required value="<%= produit ? produit.nom : '' %>">
+    <div class="deux">
+      <div>
+        <label for="categorie">Catégorie</label>
+        <select id="categorie" name="categorie">
+          <% categories.forEach((c) => { %>
+            <option <%= produit && produit.categorie === c ? 'selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="deux">
+        <div>
+          <label for="couleur">Couleur</label>
+          <input id="couleur" name="couleur" value="<%= produit ? produit.couleur : '' %>">
+        </div>
+        <div>
+          <label for="prix">Prix (€)</label>
+          <input id="prix" name="prix" type="number" step="0.01" min="0" required value="<%= produit ? produit.prix : '' %>">
+        </div>
+      </div>
+    </div>
+    <label for="description">Description</label>
+    <textarea id="description" name="description" required><%= produit ? produit.description : '' %></textarea>
+    <p><button class="principal" type="submit"><%= produit ? 'Enregistrer les modifications' : 'Ajouter au catalogue' %></button></p>
+  </form>
+
+  <div class="carte">
+    <h2>Ce qui se passe après le clic</h2>
+    <ol class="etapes">
+      <li><span class="pastille" id="e1">1</span> L'API enregistre le produit dans SQLite</li>
+      <li><span class="pastille" id="e2">2</span> L'API dépose un événement dans la file Redis</li>
+      <li><span class="pastille" id="e3">3</span> <span>L'indexeur calcule le vecteur et le range dans Chroma <span class="badge inconnu" id="etat">…</span></span></li>
+      <li><span class="pastille" id="e4">4</span> Le produit est trouvable par la recherche</li>
+    </ol>
+    <p id="suite"></p>
+  </div>
+</div>
+
+<script>window.EXEMPLES = <%- JSON.stringify(exemples) %>;</script>
+<script src="/produit.js"></script>
+<%- include('partials/bas') %>

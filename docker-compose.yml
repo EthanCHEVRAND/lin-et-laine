@@ -1,0 +1,108 @@
+# Lin & Laine : une boutique de mode avec une recherche en langage naturel.
+# Six services. Chacun fait une seule chose ; ils se parlent par HTTP ou par une file.
+#
+#   docker compose up -d --build        puis  http://localhost:3000
+#   docker compose logs -f indexeur     pour voir l'indexation en direct
+
+services:
+
+  # La file d'attente (et le petit etat partage : etat d'indexation, journal).
+  redis:
+    image: redis:7-alpine
+    container_name: lin-redis
+    ports:
+      - "6379:6379"            # publie pour inspecter avec redis-cli depuis la machine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # La base vectorielle. Elle range les vecteurs et trouve les plus proches.
+  chroma:
+    image: chromadb/chroma:1.3.5
+    container_name: lin-chroma
+    volumes:
+      - chroma-data:/data      # l'index survit a un redemarrage
+    ports:
+      - "8000:8000"
+
+  # Telecharge le modele d'embedding UNE fois dans un volume partage, puis s'arrete.
+  modele:
+    build: ./recherche
+    container_name: lin-modele
+    command: ["python", "telecharger_modele.py"]
+    environment:
+      MODELE_EMBEDDING: "${MODELE_EMBEDDING:-sentence-transformers/paraphrase-multilingual-mpnet-base-v2}"
+      DOSSIER_MODELES: /modeles
+    volumes:
+      - modeles:/modeles
+
+  # Le microservice de recherche (Flask) : une phrase entre, les K plus proches sortent.
+  recherche:
+    build: ./recherche
+    container_name: lin-recherche
+    environment:
+      MODELE_EMBEDDING: "${MODELE_EMBEDDING:-sentence-transformers/paraphrase-multilingual-mpnet-base-v2}"
+      DOSSIER_MODELES: /modeles
+      CHROMA_HOTE: chroma
+      CHROMA_PORT: "8000"
+    volumes:
+      - modeles:/modeles:ro
+    ports:
+      - "5001:5001"
+    depends_on:
+      modele:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_started
+
+  # L'indexeur (worker Celery). Aucun port : il ne recoit pas de requete HTTP, il lit la file.
+  indexeur:
+    build: ./indexeur
+    container_name: lin-indexeur
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_QUEUE: indexation
+      REDIS_URL: redis://redis:6379/0
+      MODELE_EMBEDDING: "${MODELE_EMBEDDING:-sentence-transformers/paraphrase-multilingual-mpnet-base-v2}"
+      DOSSIER_MODELES: /modeles
+      CHROMA_HOTE: chroma
+      CHROMA_PORT: "8000"
+      API_URL: http://api:3000
+      DELAI_INDEXATION_S: "${DELAI_INDEXATION_S:-3}"            # pause pour la demo ; 0 en vrai
+      RECONCILIATION_MINUTES: "${RECONCILIATION_MINUTES:-30}"   # la tache planifiee
+    volumes:
+      - modeles:/modeles:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      modele:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_started
+
+  # L'application web : API JSON + pages EJS. Source de verite : SQLite.
+  api:
+    build: ./api
+    container_name: lin-api
+    environment:
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      CELERY_QUEUE: indexation
+      RECHERCHE_URL: http://recherche:5001
+      SQLITE_PATH: /data/boutique.sqlite
+      DONNEES_PATH: /donnees/produits.json
+    volumes:
+      - boutique-data:/data
+      - ./donnees:/donnees:ro
+    ports:
+      - "${API_PORT:-3000}:3000"   # port 3000 deja pris ?  API_PORT=3100 docker compose up -d
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  modeles:
+  chroma-data:
+  boutique-data:

@@ -1,0 +1,45 @@
+<%- include('partials/haut') %>
+<h1>Que cherchez-vous ?</h1>
+<p class="sous">Écrivez comme vous parlez. On compare la recherche par mots-clés et la recherche par le sens.</p>
+
+<form class="cherche" id="formulaire">
+  <input type="text" id="q" name="q" value="<%= q %>" placeholder="ex. une tenue chaude pour l'hiver à la montagne" autocomplete="off">
+  <select id="k" title="Nombre de résultats (top K)">
+    <option value="3">top 3</option>
+    <option value="5" selected>top 5</option>
+    <option value="10">top 10</option>
+  </select>
+  <button class="principal" type="submit">Rechercher</button>
+</form>
+
+<div class="puces">
+  <% exemples.forEach((e) => { %>
+    <button type="button" data-q="<%= e %>"><%= e %></button>
+  <% }) %>
+</div>
+
+<section class="duel">
+  <div class="colonne">
+    <div class="entete">
+      <span class="etiquette sql">Mots-clés · SQL LIKE</span>
+      <span class="bascule">
+        <button type="button" data-mode="phrase" class="actif">phrase entière</button>
+        <button type="button" data-mode="mots">chaque mot</button>
+      </span>
+    </div>
+    <pre class="sql" id="sql">SELECT * FROM produits WHERE …</pre>
+    <div class="bilan" id="bilan-sql"></div>
+    <div class="produits" id="res-sql"></div>
+  </div>
+  <div class="colonne">
+    <div class="entete">
+      <span class="etiquette sens">Sens · vecteurs (Chroma)</span>
+      <span class="info" id="duree"></span>
+    </div>
+    <div class="bilan" id="bilan-sens"></div>
+    <div class="produits" id="res-sens"></div>
+  </div>
+</section>
+
+<script src="/recherche.js"></script>
+<%- include('partials/bas') %>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= titre %> · Lin &amp; Laine</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="barre">
+  <a class="logo" href="/">Lin <span>&amp;</span> Laine</a>
+  <nav>
+    <a href="/" class="<%= titre === 'Recherche' ? 'actif' : '' %>">Recherche</a>
+    <a href="/catalogue" class="<%= titre === 'Catalogue' ? 'actif' : '' %>">Catalogue</a>
+    <a href="/produits/nouveau" class="<%= titre === 'Nouveau produit' ? 'actif' : '' %>">Ajouter un produit</a>
+    <a href="/coulisses" class="<%= titre === 'Coulisses' ? 'actif' : '' %>">Coulisses</a>
+    <a href="/labo" class="<%= titre === 'Labo' ? 'actif' : '' %>">Labo</a>
+  </nav>
+</header>
+<main>

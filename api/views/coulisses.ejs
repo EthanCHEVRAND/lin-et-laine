@@ -1,0 +1,51 @@
+<%- include('partials/haut') %>
+<h1>Coulisses</h1>
+<p class="sous">Ce que font les services pendant qu'on utilise la boutique. Mis à jour chaque seconde.</p>
+
+<div class="schema">
+  <span>api (Node)</span><b>→ SQLite</b>
+  <b>· LPUSH →</b><span>redis (file)</span>
+  <b>→</b><span>indexeur (Celery)</span>
+  <b>→ upsert →</b><span>chroma</span>
+  <b>← requête ←</b><span>recherche (Flask)</span>
+</div>
+
+<div class="compteurs">
+  <div class="compteur" id="c-produits"><div class="valeur">–</div><div class="nomc">produits dans SQLite</div></div>
+  <div class="compteur" id="c-file"><div class="valeur">–</div><div class="nomc">messages dans la file</div></div>
+  <div class="compteur" id="c-vecteurs"><div class="valeur">–</div><div class="nomc">vecteurs dans Chroma</div></div>
+  <div class="compteur" id="c-modele"><div class="valeur petit">–</div><div class="nomc">modèle d'embedding</div></div>
+</div>
+
+<div class="carte">
+  <h2>Journal des services</h2>
+  <div class="journal" id="journal"></div>
+</div>
+
+<script>
+  const precedent = {};
+  function poser(id, valeur) {
+    const bloc = document.querySelector(`#${id}`);
+    if (precedent[id] !== undefined && precedent[id] !== valeur) {
+      bloc.classList.remove('flash'); void bloc.offsetWidth; bloc.classList.add('flash');
+    }
+    precedent[id] = valeur;
+    bloc.querySelector('.valeur').textContent = valeur;
+  }
+  async function tour() {
+    try {
+      const c = await fetch('/api/coulisses').then((r) => r.json());
+      poser('c-produits', c.produits);
+      poser('c-file', c.file);
+      poser('c-vecteurs', c.index ? c.index.vecteurs : 'indisponible');
+      poser('c-modele', c.index ? `${c.index.modele.split('/').pop()} · ${c.index.dimension} dimensions` : 'indisponible');
+      document.querySelector('#journal').innerHTML = c.journal
+        .map((l) => `<div>${l.heure} <span class="${l.service}">[${l.service}]</span> ${l.message.replace(/</g, '&lt;')}</div>`)
+        .join('');
+    } finally {
+      setTimeout(tour, 1000);
+    }
+  }
+  tour();
+</script>
+<%- include('partials/bas') %>
